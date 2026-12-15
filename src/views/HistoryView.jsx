@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { getAllSessions } from '../data/storage'
+import { getAllSessions, deleteSession } from '../data/storage'
 import { getWorkoutById, getExerciseVariants } from '../data/program'
+import ConfirmButton from '../components/ConfirmButton'
 
 // 'YYYY-MM-DD' → 'Jun 15, 2026'
 function formatDate(dateStr) {
@@ -39,7 +40,7 @@ function summariseSets(exSets, tracking) {
   return entries.length > 0 ? [{ label: '', entries }] : []
 }
 
-function SessionCard({ session, onEdit }) {
+function SessionCard({ session, onEdit, onDelete }) {
   const [expanded, setExpanded] = useState(false)
   const workout = getWorkoutById(session.workoutId)
   if (!workout) return null
@@ -85,9 +86,18 @@ function SessionCard({ session, onEdit }) {
               </div>
             )
           })}
-          <button className="session-edit-btn" onClick={() => onEdit(session.id)}>
-            Edit Workout
-          </button>
+          <div className="session-actions">
+            <ConfirmButton
+              label="Delete"
+              confirmLabel="Confirm Delete"
+              className="session-delete-btn"
+              small
+              onConfirm={() => onDelete(session)}
+            />
+            <button className="session-edit-btn" onClick={() => onEdit(session.id)}>
+              Edit Workout
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -95,7 +105,12 @@ function SessionCard({ session, onEdit }) {
 }
 
 export default function HistoryView({ onEditSession }) {
-  const sessions = getAllSessions()
+  const [sessions, setSessions] = useState(getAllSessions)
+
+  function handleDelete(session) {
+    deleteSession(session.id)
+    setSessions(getAllSessions())
+  }
 
   return (
     <div className="history-view">
@@ -111,7 +126,7 @@ export default function HistoryView({ onEditSession }) {
       ) : (
         <div className="session-list">
           {sessions.map(session => (
-            <SessionCard key={session.id} session={session} onEdit={onEditSession} />
+            <SessionCard key={session.id} session={session} onEdit={onEditSession} onDelete={handleDelete} />
           ))}
         </div>
       )}

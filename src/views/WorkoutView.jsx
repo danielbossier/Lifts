@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { WORKOUTS, WORKOUT_ROTATION, resolveEquipment } from '../data/program'
 import {
-  getNextWorkoutIndex, getLastSets, saveSession, updateSessionSets, getSession,
+  getNextWorkoutIndex, getLastSets, saveSession, updateSessionSets, getSession, deleteSession,
   getRepRangeOverrides, saveDraft, loadDraft, clearDraft,
 } from '../data/storage'
 import { formatElapsed } from '../utils/time'
 import ExerciseCard from '../components/ExerciseCard'
+import ConfirmButton from '../components/ConfirmButton'
 
 // Apply the chosen equipment, then rep range overrides (keyed by the base id, so both variants share one range)
 function resolveExercises(exercises, overrides, equipment) {
@@ -337,6 +338,23 @@ export default function WorkoutView() {
     handleStartNext()
   }
 
+  // Throw away the workout in progress (nothing saved) and start this workout over from history
+  function discardWorkout() {
+    setCapSets(false)
+    setEquipment({})
+    setSets(buildInitialSets(buildExercises(workoutIndex, false, {})))
+    resetTimers()
+  }
+
+  // Delete the saved session being edited
+  function deleteEditingSession() {
+    deleteSession(editingSessionId)
+    clearDraft()
+    handleStartNext()
+  }
+
+  const hasProgress = workoutStart !== null || exercises.some(ex => hasLoggedSets(sets[ex.id]))
+
   if (completed) {
     const nextWorkout = WORKOUTS[getNextWorkoutIndex()]
     const savedSession = getSession(completed.id)
@@ -423,6 +441,11 @@ export default function WorkoutView() {
         <button className="complete-btn" onClick={handleComplete}>
           {editingSession ? 'Save Changes' : 'Complete Workout'}
         </button>
+        {editingSession ? (
+          <ConfirmButton label="Delete Workout" confirmLabel="Confirm Delete" onConfirm={deleteEditingSession} />
+        ) : hasProgress && (
+          <ConfirmButton label="Discard Workout" confirmLabel="Confirm Discard" onConfirm={discardWorkout} />
+        )}
       </div>
     </div>
   )

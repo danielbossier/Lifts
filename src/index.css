@@ -13,6 +13,7 @@
   --text-secondary: #8e8e93;
   --accent: #0a84ff;
   --goal: #30d158;
+  --danger: #ff453a;
   --radius: 10px;
   --tab-height: 56px;
 }
@@ -452,6 +453,63 @@ body {
   opacity: 0.8;
 }
 
+.danger-btn {
+  width: 100%;
+  margin-top: 10px;
+  background: none;
+  color: var(--danger);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.danger-btn:active {
+  opacity: 0.8;
+}
+
+/* Two-step confirm (ConfirmButton) */
+.confirm-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.confirm-row button {
+  flex: 1;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.confirm-cancel {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.confirm-go {
+  background: var(--danger);
+  color: #fff;
+  border: 1px solid var(--danger);
+}
+
+.confirm-row.small {
+  margin-top: 0;
+  gap: 8px;
+}
+
+.confirm-row.small button {
+  flex: none;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 4px 12px;
+}
+
 /* ── Editing banner (Workout header, edit mode) ──── */
 
 .editing-banner {
@@ -567,8 +625,24 @@ body {
   transform: rotate(90deg);
 }
 
+.session-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.session-delete-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
 .session-edit-btn {
-  align-self: flex-end;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 20px;

@@ -75,6 +75,22 @@ export function updateSessionSets(id, sets) {
   return true
 }
 
+// Remove a saved session. If it was the most recent one, the rotation steps back so that workout is up
+// next again. Clears the draft if it was editing this session.
+export function deleteSession(id) {
+  const state = load()
+  const idx = state.sessions.findIndex(s => s.id === id)
+  if (idx === -1) return false
+  const [removed] = state.sessions.splice(idx, 1)
+  if (idx === state.sessions.length) {
+    const removedIndex = WORKOUT_ROTATION.indexOf(removed.workoutId)
+    if (removedIndex !== -1) state.nextWorkoutIndex = removedIndex
+  }
+  save(state)
+  if (loadDraft()?.editingSessionId === id) clearDraft()
+  return true
+}
+
 // Merge sessions from a CSV import. Sessions already on this device are skipped: matched by id, or by
 // date + workout when the file has no session ids. Keeps sessions in chronological order (getLastSets
 // relies on it) and points the rotation at the workout after the most recent session.

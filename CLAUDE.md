@@ -73,6 +73,7 @@ Key functions:
 - `getNextWorkoutIndex()` — which workout is up next in rotation; clamps with `% WORKOUT_ROTATION.length` to guard against stale localStorage values
 - `getLastSets(exerciseId, side, beforeSessionId?)` — most recent set entries for an exercise+side, searched newest-first across all sessions. With `beforeSessionId` (edit mode) only sessions older than that one are searched, so an edited session's goals don't come from itself
 - `saveSession(workoutId, sets)` — persists the session and advances `nextWorkoutIndex` based on the workout that was *actually completed* (not just `+1`), so manually selecting an out-of-order workout keeps the rotation coherent. Returns the new session id
+- `deleteSession(id)` — removes a session; if it was the newest, `nextWorkoutIndex` steps back to that workout so it's up next again. Clears the draft if it was editing that session
 - `getSession(id)` / `updateSessionSets(id, sets)` — edit mode: replace a saved session's sets in place (id, date, workout and rotation untouched)
 - `getRepRangeOverrides()` / `saveRepRangeOverride(id, [lo, hi])` / `clearRepRangeOverride(id)` — rep range customization
 - `importSessions(sessions)` — merges imported sessions, skipping ones already present (same id, or same date + workout when the file had no id; ids are then derived from the date). Re-sorts sessions chronologically (`getLastSets` depends on that order) and sets `nextWorkoutIndex` from the newest session. Returns `{ added, duplicates }`.
@@ -116,7 +117,9 @@ Core logic lives here. On each render, exercises are resolved by dropping `hidde
 
 **Edit mode:** A saved session can be reopened from the completion screen (Edit Workout) or from an expanded History card (App's `editSession` writes the draft via `beginEditSession` and switches tabs, confirming first if a workout in progress has logged sets). `editingSessionId` (state, kept in the draft) marks edit mode. `editStateFromSession` infers the DB/BB choice (a barbell id in the session's sets) and the 2-set cap (a 3-set exercise saved with 2 rows), then loads the saved sets as input strings; exercises missing from the session are built from the history *before* it. In edit mode the workout pills are replaced by an "Editing saved workout" banner with Cancel (discards changes), the header shows the session's date, the 2-Set toggle is locked, goals/pre-fills use `beforeSessionId`, and the button reads Save Changes, which calls `updateSessionSets` instead of `saveSession`. The DB/BB switch locks for any exercise with logged reps/seconds (not only ones logged this visit).
 
-**Complete Workout:** Normalizes string inputs to numbers (empty → `null`) for the exercises currently shown only (so leftover draft entries, e.g. for a now-hidden exercise or the unselected DB/BB variant, aren't saved), calls `saveSession`, then shows a completion screen with a button to initialize the next workout.
+**Complete Workout:** Normalizes string inputs to numbers (empty → `null`) for the exercises currently shown only (so leftover draft entries, e.g. for a now-hidden exercise or the unselected DB/BB variant, aren't saved), calls `saveSession`, then shows a completion screen with a button to initialize the next workout and an Edit Workout button that reopens the just-saved session (`startEditing`). In edit mode it calls `updateSessionSets` instead.
+
+**Discard / Delete:** Below the Complete button, a red Discard Workout button appears once anything is logged (`hasProgress`); it rebuilds the current workout fresh (sets, timers, 2-set and DB/BB choices reset) without saving. In edit mode the red button is Delete Workout instead, which calls `deleteSession` and returns to the next workout in the rotation. Both use `ConfirmButton` (`src/components/ConfirmButton.jsx`): the first tap swaps the button for Cancel / Confirm, and only Confirm runs the action. No `window.confirm` popups.
 
 ### Component routing
 
@@ -145,7 +148,7 @@ Lists all unique exercises once (deduplicated by `exercise.id`, grouped under th
 
 ### History view (`src/views/HistoryView.jsx`)
 
-Lists sessions newest-first via `getAllSessions()`. Each session is a collapsible card showing the workout label and date. Expanding a card iterates `workout.exercises` in order (expanded with `getExerciseVariants`, so barbell sets show as their own entry) and renders any logged sets.
+Lists sessions newest-first via `getAllSessions()`. Each session is a collapsible card showing the workout label and date. Expanding a card iterates `workout.exercises` in order (expanded with `getExerciseVariants`, so barbell sets show as their own entry) and renders any logged sets. An expanded card ends with an Edit Workout button that calls `onEditSession(id)` (from App), which opens that session in edit mode on the Workout tab, next to a Delete `ConfirmButton` (two taps, then `deleteSession`; the list is kept in state so it refreshes).
 
 Set data is formatted by `summariseSets(exSets, tracking)` which returns `[{ label, entries }]` — `label` is `''` for non-sided exercises or `'L'`/`'R'` for bilateral, and `entries` is an array of strings like `'50×7'` (reps) or `'45s'` (time). Exercises with no logged sets (all-null values) are skipped. The `·`-separated entries are rendered in a monospaced numeric font for easy scanning.
 
