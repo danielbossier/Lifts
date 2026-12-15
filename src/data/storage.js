@@ -26,9 +26,16 @@ export function getNextWorkoutIndex() {
 // Most recent set entries for a given exercise + side ('main' | 'left' | 'right').
 // Searches all sessions in reverse so cross-workout exercises (e.g. rdl in B1 and B2)
 // always pull from whichever session was most recent.
-export function getLastSets(exerciseId, side) {
+// beforeSessionId (when editing a saved session) limits the search to sessions older than that one,
+// so its goals and pre-filled weights come from what preceded it, not from itself or later sessions.
+export function getLastSets(exerciseId, side, beforeSessionId = null) {
   const { sessions } = load()
-  for (let i = sessions.length - 1; i >= 0; i--) {
+  let start = sessions.length - 1
+  if (beforeSessionId != null) {
+    const idx = sessions.findIndex(s => s.id === beforeSessionId)
+    if (idx !== -1) start = idx - 1
+  }
+  for (let i = start; i >= 0; i--) {
     const data = sessions[i].sets?.[exerciseId]?.[side]
     if (data?.length) return data
   }
@@ -37,10 +44,12 @@ export function getLastSets(exerciseId, side) {
 
 // Persist a completed session and advance rotation based on what was actually completed,
 // so manually selecting a different workout keeps the sequence coherent.
+// Returns the new session's id.
 export function saveSession(workoutId, sets) {
   const state = load()
+  const id = Date.now().toString()
   state.sessions.push({
-    id: Date.now().toString(),
+    id,
     workoutId,
     date: new Date().toISOString().slice(0, 10),
     sets,
@@ -48,6 +57,22 @@ export function saveSession(workoutId, sets) {
   const completedIndex = WORKOUT_ROTATION.indexOf(workoutId)
   state.nextWorkoutIndex = (completedIndex + 1) % WORKOUT_ROTATION.length
   save(state)
+  return id
+}
+
+export function getSession(id) {
+  return load().sessions.find(s => s.id === id) ?? null
+}
+
+// Replace the sets of an already-saved session (editing). Keeps its id, date and workout, and leaves
+// the rotation alone since the session was already counted when first completed.
+export function updateSessionSets(id, sets) {
+  const state = load()
+  const session = state.sessions.find(s => s.id === id)
+  if (!session) return false
+  session.sets = sets
+  save(state)
+  return true
 }
 
 // Merge sessions from a CSV import. Sessions already on this device are skipped: matched by id, or by
@@ -141,8 +166,24 @@ export function clearRepRangeOverride(exerciseId) {
 
 const DRAFT_KEY = 'wt-v1-draft'
 
-export function saveDraft(workoutIndex, sets, workoutStart = null, lastSetAt = {}, capSets = false, equipment = {}) {
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({ workoutIndex, sets, workoutStart, lastSetAt, capSets, equipment }))
+// draft: { workoutIndex, sets, workoutStart, lastSetAt, capSets, equipment, editingSessionId }
+export function saveDraft(draft) {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+}
+
+// Open a saved session for editing in the Workout tab. WorkoutView fills in the sets from the session
+// when it sees a draft with editingSessionId but no sets.
+export function beginEditSession(id) {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify({ editingSessionId: id }))
+}
+
+// True when the draft holds any logged reps/seconds — i.e. replacing it would lose work
+export function draftHasLoggedSets() {
+  const sets = loadDraft()?.sets
+  if (!sets) return false
+  return Object.values(sets).some(sides =>
+    Object.values(sides ?? {}).some(rows =>
+      (rows ?? []).some(r => (r.reps ?? '') !== '' || (r.seconds ?? '') !== '')))
 }
 
 export function loadDraft() {

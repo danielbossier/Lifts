@@ -39,7 +39,7 @@ function summariseSets(exSets, tracking) {
   return entries.length > 0 ? [{ label: '', entries }] : []
 }
 
-function SessionCard({ session }) {
+function SessionCard({ session, onEdit }) {
   const [expanded, setExpanded] = useState(false)
   const workout = getWorkoutById(session.workoutId)
   if (!workout) return null
@@ -85,13 +85,16 @@ function SessionCard({ session }) {
               </div>
             )
           })}
+          <button className="session-edit-btn" onClick={() => onEdit(session.id)}>
+            Edit Workout
+          </button>
         </div>
       )}
     </div>
   )
 }
 
-export default function HistoryView() {
+export default function HistoryView({ onEditSession }) {
   const sessions = getAllSessions()
 
   return (
@@ -108,7 +111,7 @@ export default function HistoryView() {
       ) : (
         <div className="session-list">
           {sessions.map(session => (
-            <SessionCard key={session.id} session={session} />
+            <SessionCard key={session.id} session={session} onEdit={onEditSession} />
           ))}
         </div>
       )}

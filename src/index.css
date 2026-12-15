@@ -429,6 +429,54 @@ body {
   color: var(--text-secondary);
 }
 
+.complete-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secondary-btn {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 13px;
+  cursor: pointer;
+}
+
+.secondary-btn:active {
+  opacity: 0.8;
+}
+
+/* ── Editing banner (Workout header, edit mode) ──── */
+
+.editing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 30px;
+  margin-bottom: 10px;
+}
+
+.editing-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
 /* ── History View ────────────────────────────────── */
 
 .history-view {
@@ -517,6 +565,18 @@ body {
 
 .session-chevron.open {
   transform: rotate(90deg);
+}
+
+.session-edit-btn {
+  align-self: flex-end;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
 }
 
 .session-detail {

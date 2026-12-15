@@ -71,12 +71,14 @@ All localStorage access goes through this module. The stored object shape:
 
 Key functions:
 - `getNextWorkoutIndex()` — which workout is up next in rotation; clamps with `% WORKOUT_ROTATION.length` to guard against stale localStorage values
-- `getLastSets(exerciseId, side)` — most recent set entries for an exercise+side, searched newest-first across all sessions
-- `saveSession(workoutId, sets)` — persists the session and advances `nextWorkoutIndex` based on the workout that was *actually completed* (not just `+1`), so manually selecting an out-of-order workout keeps the rotation coherent
+- `getLastSets(exerciseId, side, beforeSessionId?)` — most recent set entries for an exercise+side, searched newest-first across all sessions. With `beforeSessionId` (edit mode) only sessions older than that one are searched, so an edited session's goals don't come from itself
+- `saveSession(workoutId, sets)` — persists the session and advances `nextWorkoutIndex` based on the workout that was *actually completed* (not just `+1`), so manually selecting an out-of-order workout keeps the rotation coherent. Returns the new session id
+- `getSession(id)` / `updateSessionSets(id, sets)` — edit mode: replace a saved session's sets in place (id, date, workout and rotation untouched)
 - `getRepRangeOverrides()` / `saveRepRangeOverride(id, [lo, hi])` / `clearRepRangeOverride(id)` — rep range customization
 - `importSessions(sessions)` — merges imported sessions, skipping ones already present (same id, or same date + workout when the file had no id; ids are then derived from the date). Re-sorts sessions chronologically (`getLastSets` depends on that order) and sets `nextWorkoutIndex` from the newest session. Returns `{ added, duplicates }`.
 - `getPersonalRecords()` — scans all sessions and returns the best set per exercise per side: highest weight (ties broken by reps) for weight-based, longest hold for time-based
-- `saveDraft(workoutIndex, sets, workoutStart, lastSetAt, capSets, equipment)` / `loadDraft()` / `clearDraft()` — persists in-progress workout state (workout timer start timestamp, per-exercise last-set timestamps, the 2-set toggle, and the DB/BB choices) so a page refresh doesn't lose data
+- `saveDraft({ workoutIndex, sets, workoutStart, lastSetAt, capSets, equipment, editingSessionId })` / `loadDraft()` / `clearDraft()` — persists in-progress workout state (workout timer start timestamp, per-exercise last-set timestamps, the 2-set toggle, the DB/BB choices, and the session being edited) so a page refresh doesn't lose data
+- `beginEditSession(id)` — writes a draft holding only `editingSessionId`; WorkoutView fills in the sets from the session on mount. `draftHasLoggedSets()` lets callers confirm before overwriting an in-progress workout
 
 ### Utilities (`src/utils/time.js`)
 
@@ -111,6 +113,8 @@ Core logic lives here. On each render, exercises are resolved by dropping `hidde
 **Per-exercise rest timers:** `lastSetAt` (state in `WorkoutView`, `{ [exerciseId]: timestampMs }`) records when each exercise's most recent set was logged, independent of other exercises. Each `ExerciseCard` receives its own `restSeconds` (derived from `now - lastSetAt[ex.id]`) and shows a small "Rest m:ss" badge next to its rep-range label — only while that exercise still has incomplete sets. This replaced an earlier single global rest banner that reset to whichever exercise was touched most recently, which lost track of exercises still resting when alternating between lifts.
 
 **Workout selector:** A pill row in the header lets the user pick any of the 3 workouts. The rotation's suggested next workout is indicated with a green dot. Switching pills resets `sets` state via `selectWorkout(index)`.
+
+**Edit mode:** A saved session can be reopened from the completion screen (Edit Workout) or from an expanded History card (App's `editSession` writes the draft via `beginEditSession` and switches tabs, confirming first if a workout in progress has logged sets). `editingSessionId` (state, kept in the draft) marks edit mode. `editStateFromSession` infers the DB/BB choice (a barbell id in the session's sets) and the 2-set cap (a 3-set exercise saved with 2 rows), then loads the saved sets as input strings; exercises missing from the session are built from the history *before* it. In edit mode the workout pills are replaced by an "Editing saved workout" banner with Cancel (discards changes), the header shows the session's date, the 2-Set toggle is locked, goals/pre-fills use `beforeSessionId`, and the button reads Save Changes, which calls `updateSessionSets` instead of `saveSession`. The DB/BB switch locks for any exercise with logged reps/seconds (not only ones logged this visit).
 
 **Complete Workout:** Normalizes string inputs to numbers (empty → `null`) for the exercises currently shown only (so leftover draft entries, e.g. for a now-hidden exercise or the unselected DB/BB variant, aren't saved), calls `saveSession`, then shows a completion screen with a button to initialize the next workout.
 
