@@ -131,6 +131,8 @@ Core logic lives here. On each render, exercises are resolved by dropping `hidde
 
 Goals flow as `goals[ex.id] = { main: [n, n, n] }` or `{ left: [...], right: [...] }` — a per-set array per side, not a single value.
 
+`ConfirmButton` (`src/components/ConfirmButton.jsx`) — shared two-tap button for destructive actions (`label`, `confirmLabel`, `onConfirm`, optional `className`, `small` for pill-sized buttons). The first tap shows Cancel / Confirm in place; only Confirm calls `onConfirm`. Use it rather than `window.confirm`, which is easy to miss on mobile. The edit-mode Cancel and App's "discard in-progress workout to edit another" prompt still use `window.confirm`.
+
 ### Records view (`src/views/PRView.jsx`)
 
 Displays personal records for every exercise, grouped by workout. For each exercise:
